@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>МЧС Комбат</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:radial-gradient(circle at 50% 20%,#2e1406 0%,#120804 55%,#080403 100%);
+  color:#fff;user-select:none;overscroll-behavior:none;
+}
+.app{display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto;position:relative}
+header{padding:10px 16px 9px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid rgba(255,255,255,.06);background:linear-gradient(180deg,rgba(255,77,0,.08),transparent)}
+.brand{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:1.5px;color:#ff8a4c;text-transform:uppercase}
+.brand .dot{width:8px;height:8px;border-radius:50%;background:#ff4d00;box-shadow:0 0 12px #ff4d00;animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.balance{display:flex;align-items:center;justify-content:center;gap:10px;font-size:36px;font-weight:800;letter-spacing:-1px}
+.balance .coin{font-size:28px;filter:drop-shadow(0 0 10px rgba(255,180,0,.8))}
+.balance .num{background:linear-gradient(180deg,#fff,#ffb27a);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+main{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+.tab{display:none;padding:12px 16px 24px;animation:fadeIn .25s ease}
+.tab.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.stats-row{display:flex;gap:6px;margin-bottom:8px}
+.stat{flex:1;min-width:0;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:7px 3px;text-align:center;font-size:9.5px;color:#b9b1ad;line-height:1.2}
+.stat b{display:block;font-size:12.5px;color:#fff;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stat.cost b{color:#ff7a4d}
+.level-box{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:9px 12px;margin-bottom:4px}
+.lv-row{display:flex;justify-content:space-between;font-size:11.5px;color:#b9b1ad;font-weight:700;margin-bottom:6px}
+.lv-row b{color:#ffb27a;font-size:13px}
+.level-box .bar{height:6px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden}
+.level-box .bar i{display:block;height:100%;background:linear-gradient(90deg,#ffb03c,#ff5a00);border-radius:4px;transition:width .3s}
+.tap-area{position:relative;display:flex;align-items:center;justify-content:center;height:290px;margin:2px 0}
+.flame{position:absolute;width:250px;height:250px;border-radius:50%;background:radial-gradient(circle,rgba(255,110,0,.55),rgba(255,60,0,.12) 55%,transparent 72%);filter:blur(22px);animation:pulse 2.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.16);opacity:1}}
+.ring{position:absolute;width:210px;height:210px;border-radius:50%;border:2px dashed rgba(255,120,40,.35);animation:spin 12s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tap-btn{position:relative;z-index:3;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle at 35% 28%,#ff9a5c,#e63c00 68%,#a82400);display:flex;align-items:center;justify-content:center;font-size:80px;box-shadow:0 0 70px rgba(255,80,0,.55),inset 0 -12px 34px rgba(0,0,0,.35),inset 0 8px 20px rgba(255,255,255,.25);cursor:pointer;transition:transform .07s ease;border:3px solid rgba(255,180,120,.35)}
+.tap-btn:active{transform:scale(.92)}
+.tap-btn.disabled{filter:grayscale(.7) brightness(.6)}
+.passive{text-align:center;font-size:12.5px;color:#9d928c;margin-top:2px;background:rgba(255,255,255,.04);border-radius:12px;padding:9px}
+.passive b{color:#ffb27a}
+.float{position:fixed;pointer-events:none;font-weight:800;font-size:20px;color:#ffcf7a;text-shadow:0 0 12px rgba(255,140,0,.9);animation:floatUp .85s ease-out forwards;z-index:999}
+@keyframes floatUp{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-90px) scale(1)}}
+.section-title{font-size:11.5px;letter-spacing:1.6px;text-transform:uppercase;color:#8d8079;margin:4px 0 12px;font-weight:700}
+.card{display:flex;align-items:center;gap:12px;padding:11px;background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.09);border-radius:16px;margin-bottom:9px;transition:transform .1s,border-color .2s,opacity .2s}
+.card.can-buy{border-color:rgba(255,140,50,.55);box-shadow:0 0 20px rgba(255,90,0,.15)}
+.card:active{transform:scale(.985)}
+.card.locked{opacity:.42;filter:grayscale(.7)}
+.card.locked:active{transform:none}
+.card .ico{width:50px;height:50px;flex:0 0 50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:25px;background:linear-gradient(135deg,rgba(255,90,0,.25),rgba(255,90,0,.08));border:1px solid rgba(255,120,40,.25)}
+.card .info{flex:1;min-width:0}
+.card .name{font-size:13.5px;font-weight:700;margin-bottom:2px}
+.card .desc{font-size:11px;color:#9d928c}
+.card .lvl{font-size:9.5px;color:#ff8a4c;font-weight:700;margin-top:3px;letter-spacing:.5px}
+.card .buy{flex:0 0 auto;padding:9px 10px;border-radius:12px;border:none;font-weight:800;font-size:12px;background:#2a2320;color:#6b625d;cursor:pointer;min-width:74px;text-align:center;transition:.15s;font-family:inherit}
+.card .buy.on{background:linear-gradient(135deg,#ff6a00,#ff3500);color:#fff;box-shadow:0 4px 16px rgba(255,80,0,.4)}
+.card .buy.on:active{transform:scale(.94)}
+.task .ico{background:linear-gradient(135deg,rgba(0,120,255,.25),rgba(0,120,255,.06));border-color:rgba(60,150,255,.3)}
+.bar{height:5px;border-radius:4px;background:rgba(255,255,255,.1);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#ff8a4c,#ff3500);transition:width .3s}
+.task.done .buy{background:linear-gradient(135deg,#12b04a,#0a8a37);color:#fff;box-shadow:0 4px 16px rgba(20,200,90,.35)}
+.task.claimed{opacity:.45}
+.srow{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.07);border-radius:13px;margin-bottom:7px;font-size:13px}
+.srow span{color:#9d928c}
+.srow b{color:#fff;font-size:13px;font-weight:800}
+.lb-head{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:12px;margin-bottom:12px}
+.lb-id-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin-bottom:8px;gap:8px}
+.lb-id-label{color:#9d928c;flex:0 0 auto}
+.lb-id-val{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;color:#ffb27a;background:rgba(0,0,0,.3);padding:4px 8px;border-radius:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:65%}
+.lb-actions{display:flex;gap:6px;margin-bottom:8px}
+.lb-btn{flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);color:#fff;font-family:inherit;font-size:11px;font-weight:700;padding:8px 6px;border-radius:10px;cursor:pointer;transition:.15s}
+.lb-btn:active{transform:scale(.96);background:rgba(255,255,255,.14)}
+.lb-btn.primary{background:linear-gradient(135deg,#ff6a00,#ff3500);border-color:transparent}
+.lb-status{font-size:10.5px;color:#8d8079;text-align:center;min-height:13px;line-height:1.4}
+.lb-status.ok{color:#4ade80}
+.lb-status.err{color:#f87171}
+.rrow{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;margin-bottom:7px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);font-size:12.5px}
+.rrow .rank{width:28px;text-align:center;font-weight:800;color:#8d8079;font-size:12px;flex:0 0 28px}
+.rrow .rname{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rrow .rlvl{font-size:9.5px;color:#ff8a4c;font-weight:800;flex:0 0 auto;background:rgba(255,120,40,.15);padding:2px 6px;border-radius:6px}
+.rrow .rbal{font-weight:800;color:#ffb27a;font-size:11.5px;flex:0 0 auto;min-width:64px;text-align:right}
+.rrow.me{background:linear-gradient(135deg,rgba(255,90,0,.24),rgba(255,90,0,.06));border-color:rgba(255,120,40,.6);box-shadow:0 0 22px rgba(255,90,0,.18)}
+.rrow.me .rbal{color:#ffd08a}
+.rrow.top1{border-color:rgba(255,200,60,.55);box-shadow:0 0 18px rgba(255,190,40,.15)}
+.rating-empty{text-align:center;color:#8d8079;font-size:12px;padding:18px 8px;line-height:1.5}
+nav{display:flex;border-top:1px solid rgba(255,255,255,.07);background:rgba(12,6,3,.94);backdrop-filter:blur(14px);padding:5px 2px calc(5px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:none;color:#6b625d;font-family:inherit;padding:7px 2px;font-size:9px;font-weight:700;letter-spacing:.2px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;transition:.2s}
+nav button .ni{font-size:19px;filter:grayscale(1) opacity(.55);transition:.2s}
+nav button.active{color:#ff8a4c}
+nav button.active .ni{filter:none;transform:translateY(-1px)}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,#1d1512,#2a1c14);border:1px solid rgba(255,140,50,.4);color:#ffcf9e;padding:11px 18px;border-radius:14px;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:.28s;z-index:1000;white-space:nowrap;box-shadow:0 8px 30px rgba(0,0,0,.6);max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.nick-modal{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:24px;opacity:0;pointer-events:none;transition:opacity .3s}
+.nick-modal.show{opacity:1;pointer-events:auto}
+.nick-box{background:linear-gradient(160deg,#2a1a0f,#1a0e06);border:1px solid rgba(255,140,50,.35);border-radius:22px;padding:24px 20px;width:100%;max-width:340px;box-shadow:0 20px 60px rgba(0,0,0,.8),0 0 40px rgba(255,90,0,.15);text-align:center;transform:translateY(20px);transition:transform .3s}
+.nick-modal.show .nick-box{transform:none}
+.nick-emoji{font-size:52px;margin-bottom:8px;filter:drop-shadow(0 0 22px rgba(255,120,0,.6))}
+.nick-title{font-size:18px;font-weight:800;margin-bottom:6px}
+.nick-sub{font-size:12px;color:#a89a92;margin-bottom:16px;line-height:1.4}
+.nick-input{width:100%;background:rgba(0,0,0,.4);border:1px solid rgba(255,140,50,.3);color:#fff;font-family:inherit;font-size:15px;font-weight:700;text-align:center;padding:12px;border-radius:12px;outline:none;letter-spacing:.5px}
+.nick-input:focus{border-color:rgba(255,140,50,.8);box-shadow:0 0 20px rgba(255,90,0,.2)}
+.nick-input::placeholder{color:#6b625d;font-weight:600}
+.nick-btn{width:100%;margin-top:12px;background:linear-gradient(135deg,#ff6a00,#ff3500);border:none;color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:13px;border-radius:12px;cursor:pointer;box-shadow:0 8px 24px rgba(255,80,0,.4);transition:transform .1s}
+.nick-btn:active{transform:scale(.97)}
+.nick-hint{font-size:10.5px;color:#6b625d;margin-top:10px;line-height:1.4}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="dot"></span> МЧС КОМБАТ</div>
+    <div class="balance"><span class="coin">🪙</span><span class="num" id="balance">0</span></div>
+  </header>
+  <main>
+    <section class="tab active" id="tab-home">
+      <div class="stats-row">
+        <div class="stat">Клик<b id="perClick">1</b></div>
+        <div class="stat cost">Цена⚡<b id="costPerTap">1</b></div>
+        <div class="stat">Энергия<b id="energyTxt">500/500</b></div>
+        <div class="stat">В сек<b id="passiveTxt">0</b></div>
+      </div>
+      <div class="level-box">
+        <div class="lv-row"><span>⭐ Уровень <b id="lvlNum">1</b></span><span id="xpTxt">0/60</span></div>
+        <div class="bar"><i id="xpBar" style="width:0%"></i></div>
+      </div>
+      <div class="tap-area" id="tapArea">
+        <div class="flame"></div>
+        <div class="ring"></div>
+        <div class="tap-btn" id="tapBtn">🧑‍🚒</div>
+      </div>
+      <div class="passive">🚨 Спасай, туши, зарабатывай — <b>дело чести</b></div>
+    </section>
+    <section class="tab" id="tab-shop">
+      <div class="section-title">Снаряжение спасателя · <span id="shopCount">0</span> улучшений</div>
+      <div id="shopList"></div>
+    </section>
+    <section class="tab" id="tab-tasks">
+      <div class="section-title">Задания службы</div>
+      <div id="taskList"></div>
+    </section>
+    <section class="tab" id="tab-stats">
+      <div class="section-title">Статистика службы</div>
+      <div id="statsList"></div>
+    </section>
+    <section class="tab" id="tab-rating">
+      <div class="lb-head">
+        <div class="lb-id-row">
+          <span class="lb-id-label">Мой позывной</span>
+          <span class="lb-id-val" id="myLbId">—</span>
+        </div>
+        <div class="lb-actions">
+          <button class="lb-btn" id="changeNickBtn">✏️ Сменить позывной</button>
+          <button class="lb-btn" id="refreshLbBtn">🔄 Обновить</button>
+        </div>
+        <div class="lb-status" id="lbStatus">Загрузка…</div>
+      </div>
+      <div class="section-title">Рейтинг по балансу · <span id="lbCount">0</span></div>
+      <div id="ratingList"><div class="rating-empty">Загрузка рейтинга…</div></div>
+    </section>
+  </main>
+  <nav>
+    <button class="active" data-tab="home"><span class="ni">🚒</span>Часть</button>
+    <button data-tab="shop"><span class="ni">🛒</span>Магазин</button>
+    <button data-tab="tasks"><span class="ni">📋</span>Задания</button>
+    <button data-tab="stats"><span class="ni">📊</span>Статистика</button>
+    <button data-tab="rating"><span class="ni">🏆</span>Рейтинг</button>
+  </nav>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="nick-modal" id="nickModal">
+  <div class="nick-box">
+    <div class="nick-emoji">🧑‍🚒</div>
+    <div class="nick-title" id="nickTitle">Добро пожаловать в МЧС!</div>
+    <div class="nick-sub" id="nickSub">Придумай свой позывной — он появится в общем рейтинге спасателей</div>
+    <input class="nick-input" id="nickInput" maxlength="16" placeholder="Позывной" autocomplete="off">
+    <button class="nick-btn" id="nickSave">Начать службу</button>
+    <div class="nick-hint">2–16 символов: буквы, цифры, пробел, <code style="background:rgba(0,0,0,.4);padding:1px 4px;border-radius:4px">_ - .</code></div>
+  </div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#120804'); tg.setBackgroundColor('#120804'); } catch(e){} }
+const haptic = (type='light') => { try { tg?.HapticFeedback?.impactOccurred(type); } catch(e){} };
+
+/* ================= 50 УЛУЧШЕНИЙ ================= */
+const UPGRADES = [
+  {id:'helmet',    ico:'⛑️', name:'Каска спасателя',      desc:'+1 к клику',       baseCost:50,                 mult:1.5,  type:'click',   value:1,           reqLevel:1},
+  {id:'axe',       ico:'🪓', name:'Пожарный топор',       desc:'+6 к клику',       baseCost:600,                mult:1.55, type:'click',   value:6,           reqLevel:2},
+  {id:'hose',      ico:'💧', name:'Пожарный рукав',       desc:'+30 к клику',      baseCost:6000,               mult:1.6,  type:'click',   value:30,          reqLevel:4},
+  {id:'suit',      ico:'🥽', name:'Боевая одежда',        desc:'+180 к клику',     baseCost:70000,              mult:1.65, type:'click',   value:180,         reqLevel:6},
+  {id:'truck',     ico:'🚒', name:'Пожарная машина',      desc:'+1200 к клику',    baseCost:900000,             mult:1.7,  type:'click',   value:1200,        reqLevel:9},
+  {id:'robot',     ico:'🤖', name:'Робот-пожарный',       desc:'+7500 к клику',    baseCost:12000000,           mult:1.75, type:'click',   value:7500,        reqLevel:12},
+  {id:'exo',       ico:'🦾', name:'Экзоскелет',           desc:'+45000 к клику',   baseCost:150000000,          mult:1.8,  type:'click',   value:45000,       reqLevel:15},
+  {id:'ai',        ico:'🧠', name:'ИИ-наставник',         desc:'+300K к клику',    baseCost:2000000000,         mult:1.85, type:'click',   value:300000,      reqLevel:18},
+  {id:'plasma',    ico:'⚡', name:'Плазменный резак',     desc:'+2M к клику',      baseCost:30000000000,        mult:1.9,  type:'click',   value:2000000,     reqLevel:21},
+  {id:'quantum',   ico:'🔮', name:'Квантовый луч',        desc:'+15M к клику',     baseCost:400000000000,       mult:1.95, type:'click',   value:15000000,    reqLevel:24},
+  {id:'nanoblade', ico:'🗡️', name:'Нано-клинок',          desc:'+100M к клику',    baseCost:5000000000000,      mult:2,    type:'click',   value:100000000,   reqLevel:27},
+  {id:'antimatter',ico:'💫', name:'Антиматерия',          desc:'+700M к клику',    baseCost:60000000000000,     mult:2.05, type:'click',   value:700000000,   reqLevel:30},
+  {id:'singularity',ico:'🕳️',name:'Сингулярность',        desc:'+5B к клику',      baseCost:700000000000000,    mult:2.1,  type:'click',   value:5000000000,  reqLevel:33},
+  {id:'cosmic',    ico:'🌌', name:'Космическая мощь',     desc:'+30B к клику',     baseCost:8000000000000000,   mult:2.15, type:'click',   value:30000000000, reqLevel:36},
+  {id:'divine',    ico:'✨', name:'Божественная сила',    desc:'+200B к клику',    baseCost:90000000000000000,  mult:2.2,  type:'click',   value:200000000000,reqLevel:39},
+  {id:'infinite',  ico:'♾️', name:'Бесконечность',        desc:'+1T к клику',      baseCost:1e18,               mult:2.25, type:'click',   value:1e12,        reqLevel:42},
+  {id:'battery',   ico:'🔋', name:'Энергетик',            desc:'+120 макс. энергии',   baseCost:400,             mult:1.6,  type:'energy', value:120,      reqLevel:1},
+  {id:'coffee',    ico:'☕', name:'Крепкий кофе',         desc:'+400 макс. энергии',   baseCost:15000,           mult:1.65, type:'energy', value:400,      reqLevel:4},
+  {id:'ration',    ico:'🍫', name:'Сухпаёк',              desc:'+1500 макс. энергии',  baseCost:400000,          mult:1.7,  type:'energy', value:1500,     reqLevel:7},
+  {id:'adrenaline',ico:'💉', name:'Адреналин',            desc:'+6000 макс. энергии',  baseCost:25000000,        mult:1.75, type:'energy', value:6000,     reqLevel:11},
+  {id:'oxygen',    ico:'🫁', name:'Кислородный баллон',   desc:'+20K макс. энергии',   baseCost:800000000,       mult:1.8,  type:'energy', value:20000,    reqLevel:15},
+  {id:'generator', ico:'🔌', name:'Генератор',            desc:'+80K макс. энергии',   baseCost:20000000000,     mult:1.85, type:'energy', value:80000,    reqLevel:19},
+  {id:'reactor',   ico:'☢️', name:'Реактор',              desc:'+300K макс. энергии',  baseCost:500000000000,    mult:1.9,  type:'energy', value:300000,   reqLevel:23},
+  {id:'fusion',    ico:'⚛️', name:'Термояд',              desc:'+1.5M макс. энергии',  baseCost:12000000000000,  mult:1.95, type:'energy', value:1500000,  reqLevel:27},
+  {id:'star',      ico:'🌟', name:'Звезда',               desc:'+8M макс. энергии',    baseCost:300000000000000, mult:2,    type:'energy', value:8000000,  reqLevel:31},
+  {id:'nebula',    ico:'🌠', name:'Туманность',           desc:'+50M макс. энергии',   baseCost:7e15,            mult:2.05, type:'energy', value:50000000, reqLevel:35},
+  {id:'rest',      ico:'⚡', name:'Отдых в карауле',      desc:'+2 регена/сек',        baseCost:2500,            mult:1.75, type:'regen',  value:2,        reqLevel:3},
+  {id:'sauna',     ico:'🧖', name:'Сауна части',          desc:'+8 регена/сек',        baseCost:80000,           mult:1.8,  type:'regen',  value:8,        reqLevel:6},
+  {id:'sleep',     ico:'🛏️', name:'Комната отдыха',       desc:'+25 регена/сек',       baseCost:3000000,         mult:1.85, type:'regen',  value:25,       reqLevel:10},
+  {id:'medic',     ico:'🩺', name:'Медпункт',             desc:'+90 регена/сек',       baseCost:120000000,       mult:1.9,  type:'regen',  value:90,       reqLevel:14},
+  {id:'spa',       ico:'💆', name:'СПА-центр',            desc:'+300 регена/сек',      baseCost:4000000000,      mult:1.95, type:'regen',  value:300,      reqLevel:18},
+  {id:'yoga',      ico:'🧘', name:'Йога-зал',             desc:'+1200 регена/сек',     baseCost:100000000000,    mult:2,    type:'regen',  value:1200,     reqLevel:22},
+  {id:'biofarm',   ico:'🧬', name:'Биоферма',             desc:'+5000 регена/сек',     baseCost:3000000000000,   mult:2.05, type:'regen',  value:5000,     reqLevel:26},
+  {id:'hyperloop', ico:'🚄', name:'Гиперлуп',             desc:'+25K регена/сек',      baseCost:80000000000000,  mult:2.1,  type:'regen',  value:25000,    reqLevel:30},
+  {id:'darkmatter',ico:'🌑', name:'Тёмная материя',       desc:'+120K регена/сек',     baseCost:2e15,            mult:2.15, type:'regen',  value:120000,   reqLevel:34},
+  {id:'infinity',  ico:'⏳', name:'Вечность',             desc:'+600K регена/сек',     baseCost:5e16,            mult:2.2,  type:'regen',  value:600000,   reqLevel:38},
+  {id:'drone',     ico:'🛸', name:'Дрон-разведчик',       desc:'+2 в секунду',         baseCost:3000,            mult:1.55, type:'passive', value:2,        reqLevel:2},
+  {id:'heli',      ico:'🚁', name:'Вертолёт МЧС',         desc:'+25 в секунду',        baseCost:40000,           mult:1.6,  type:'passive', value:25,       reqLevel:5},
+  {id:'station',   ico:'🏢', name:'Пожарная часть',       desc:'+300 в секунду',       baseCost:600000,          mult:1.65, type:'passive', value:300,      reqLevel:8},
+  {id:'base',      ico:'🏗️', name:'Учебная база',         desc:'+2500 в секунду',      baseCost:8000000,         mult:1.7,  type:'passive', value:2500,     reqLevel:12},
+  {id:'academy',   ico:'🎓', name:'Академия МЧС',         desc:'+18K в секунду',       baseCost:120000000,       mult:1.75, type:'passive', value:18000,    reqLevel:16},
+  {id:'satellite', ico:'🛰️', name:'Спутник МЧС',          desc:'+120K в секунду',      baseCost:1500000000,      mult:1.8,  type:'passive', value:120000,   reqLevel:20},
+  {id:'datacenter',ico:'🖥️', name:'Дата-центр',           desc:'+800K в секунду',      baseCost:20000000000,     mult:1.85, type:'passive', value:800000,   reqLevel:24},
+  {id:'powerplant',ico:'🏭', name:'Электростанция',       desc:'+6M в секунду',        baseCost:300000000000,    mult:1.9,  type:'passive', value:6000000,  reqLevel:28},
+  {id:'moonbase',  ico:'🌙', name:'Лунная база',          desc:'+40M в секунду',       baseCost:5000000000000,   mult:1.95, type:'passive', value:40000000, reqLevel:32},
+  {id:'marsbase',  ico:'🔴', name:'Марсианская база',     desc:'+250M в секунду',      baseCost:80000000000000,  mult:2,    type:'passive', value:250000000,reqLevel:35},
+  {id:'dyson',     ico:'🎡', name:'Сфера Дайсона',        desc:'+1.5B в секунду',      baseCost:1.5e15,          mult:2.05, type:'passive', value:1500000000,reqLevel:38},
+  {id:'galaxynet', ico:'🪐', name:'Галактическая сеть',   desc:'+10B в секунду',       baseCost:3e16,            mult:2.1,  type:'passive', value:10000000000,reqLevel:40},
+  {id:'multiverse',ico:'🌌', name:'Мультивселенная',      desc:'+80B в секунду',       baseCost:6e17,            mult:2.15, type:'passive', value:80000000000,reqLevel:43},
+  {id:'god',       ico:'👁️', name:'Око вселенной',        desc:'+500B в секунду',      baseCost:1e19,            mult:2.2,  type:'passive', value:500000000000,reqLevel:45},
+];
+
+/* ================= ЗАДАНИЯ ================= */
+const TASKS = [
+  {id:'t1',  ico:'🎯', name:'Боевое крещение',    desc:'Соверши 100 кликов',        goal:100,        stat:'taps',         reward:500},
+  {id:'t2',  ico:'🎒', name:'Закупка снаряжения', desc:'Купи 5 улучшений',          goal:5,          stat:'upgrades',     reward:2500},
+  {id:'t3',  ico:'🔥', name:'Ветеран службы',     desc:'Соверши 1 000 кликов',      goal:1000,       stat:'taps',         reward:15000},
+  {id:'t4',  ico:'💰', name:'Копилка части',      desc:'Заработай 50 000 всего',    goal:50000,      stat:'earned',       reward:25000},
+  {id:'t5',  ico:'🏅', name:'Начальник караула',  desc:'Купи 20 улучшений',         goal:20,         stat:'upgrades',     reward:120000},
+  {id:'t6',  ico:'⭐', name:'Повышение',          desc:'Достигни 5 уровня',         goal:5,          stat:'level',        reward:3000},
+  {id:'t7',  ico:'🌟', name:'Опытный спасатель',  desc:'Достигни 10 уровня',        goal:10,         stat:'level',        reward:50000},
+  {id:'t8',  ico:'💫', name:'Герой МЧС',          desc:'Достигни 20 уровня',        goal:20,         stat:'level',        reward:2000000},
+  {id:'t9',  ico:'🖱️', name:'Тысячник',           desc:'Соверши 10 000 кликов',     goal:10000,      stat:'taps',         reward:300000},
+  {id:'t10', ico:'💎', name:'Богач',              desc:'Заработай 1 000 000 всего', goal:1000000,    stat:'earned',       reward:150000},
+  {id:'t11', ico:'👑', name:'Миллиардер',         desc:'Заработай 1 000 000 000',   goal:1000000000, stat:'earned',       reward:100000000},
+  {id:'t12', ico:'⏱️', name:'На дежурстве',       desc:'Проведи в игре 10 минут',   goal:600,        stat:'playTime',     reward:20000},
+  {id:'t13', ico:'⌛', name:'Ветеран смены',      desc:'Проведи в игре 1 час',      goal:3600,       stat:'playTime',     reward:500000},
+  {id:'t14', ico:'🧯', name:'Пожарный эксперт',   desc:'Купи 50 улучшений',         goal:50,         stat:'upgrades',     reward:1000000},
+  {id:'t15', ico:'📦', name:'Полный комплект',    desc:'Купи 100 улучшений',        goal:100,        stat:'upgrades',     reward:50000000},
+  {id:'t16', ico:'✅', name:'Дисциплина',         desc:'Выполни 8 заданий',         goal:8,          stat:'tasksClaimed', reward:750000},
+];
+
+/* ================= СОСТОЯНИЕ ================= */
+const DEFAULT = { balance:0, earned:0, energy:500, taps:0, upgradesBought:0, tasksClaimed:0, level:1, xp:0, totalSpent:0, maxClick:0, playTime:0, createdAt:Date.now(), levels:{}, claimed:{} };
+let state = load();
+function load(){
+  try { const raw = localStorage.getItem('mchs_combat_v3'); if (raw) return Object.assign(JSON.parse(JSON.stringify(DEFAULT)), JSON.parse(raw)); } catch(e){}
+  try { const old = localStorage.getItem('mchs_combat_v2'); if (old){ const o = JSON.parse(old); const m = Object.assign(JSON.parse(JSON.stringify(DEFAULT)), o); delete m.rating; return m; } } catch(e){}
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+function save(){ try { localStorage.setItem('mchs_combat_v3', JSON.stringify(state)); } catch(e){} }
+
+function xpNeeded(l){ return Math.floor(60 * Math.pow(1.35, l - 1)); }
+function xpPerTap(){ return 1 + Math.floor(state.level / 4); }
+function levelReward(){ return state.level * 135; }
+
+let D = { perClick:1, maxEnergy:100, regen:3, passive:0 };
+function recalc(){
+  let perClick=1, maxEnergy=100, regen=3, passive=0;
+  for (const u of UPGRADES){
+    const lvl = state.levels[u.id] || 0; if (!lvl) continue;
+    if (u.type === 'click')   perClick  += u.value * lvl;
+    if (u.type === 'energy')  maxEnergy += u.value * lvl;
+    if (u.type === 'regen')   regen     += u.value * lvl;
+    if (u.type === 'passive') passive   += u.value * lvl;
+  }
+  D = { perClick, maxEnergy, regen, passive };
+  if (state.energy > D.maxEnergy) state.energy = D.maxEnergy;
+}
+function costOf(u){ const lvl = state.levels[u.id] || 0; return Math.floor(u.baseCost * Math.pow(u.mult, lvl)); }
+
+// 🔥 Энергия за один клик = сила клика (минимум 1)
+function energyCostPerTap(){ return Math.max(1, D.perClick); }
+
+function fmt(n){
+  n = Math.floor(n);
+  if (n < 1e3)  return String(n);
+  if (n < 1e6)  return (n/1e3).toFixed(n < 1e4 ? 1 : 0).replace('.0','') + 'K';
+  if (n < 1e9)  return (n/1e6).toFixed(n < 1e7 ? 1 : 0).replace('.0','') + 'M';
+  if (n < 1e12) return (n/1e9).toFixed(n < 1e10 ? 1 : 0).replace('.0','') + 'B';
+  if (n < 1e15) return (n/1e12).toFixed(n < 1e13 ? 1 : 0).replace('.0','') + 'T';
+  if (n < 1e18) return (n/1e15).toFixed(n < 1e16 ? 1 : 0).replace('.0','') + 'Qa';
+  return (n/1e18).toFixed(1).replace('.0','') + 'Qi';
+}
+function fmtTime(s){ s = Math.floor(s); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), sec = s%60; if (h) return h+'ч '+m+'м'; if (m) return m+'м '+sec+'с'; return sec+'с'; }
+
+const $ = id => document.getElementById(id);
+const elBalance = $('balance'), elPerClick = $('perClick'), elCostPerTap = $('costPerTap'),
+      elEnergy = $('energyTxt'), elPassive = $('passiveTxt'),
+      elTapBtn = $('tapBtn'), elTapArea = $('tapArea');
+
+function updateHUD(){
+  elBalance.textContent = fmt(state.balance);
+  elPerClick.textContent = fmt(D.perClick);
+  elCostPerTap.textContent = fmt(energyCostPerTap());
+  elEnergy.textContent = Math.floor(state.energy) + '/' + fmt(D.maxEnergy);
+  elPassive.textContent = fmt(D.passive);
+  elTapBtn.classList.toggle('disabled', state.energy < energyCostPerTap());
+  $('lvlNum').textContent = state.level;
+  const need = xpNeeded(state.level);
+  $('xpTxt').textContent = Math.floor(state.xp) + '/' + need;
+  $('xpBar').style.width = Math.min(100, state.xp / need * 100) + '%';
+}
+
+function renderShop(){
+  const sorted = [...UPGRADES].sort((a,b)=>a.reqLevel - b.reqLevel || a.baseCost - b.baseCost);
+  $('shopCount').textContent = UPGRADES.length;
+  $('shopList').innerHTML = sorted.map(u => {
+    const locked = state.level < u.reqLevel;
+    const lvl = state.levels[u.id] || 0;
+    if (locked){
+      return `<div class="card locked"><div class="ico">🔒</div><div class="info"><div class="name">${u.name}</div><div class="desc">Откроется на уровне ${u.reqLevel}</div></div><button class="buy" disabled>🔒 Ур. ${u.reqLevel}</button></div>`;
+    }
+    return `<div class="card" id="card-${u.id}"><div class="ico">${u.ico}</div><div class="info"><div class="name">${u.name}</div><div class="desc">${u.desc}</div><div class="lvl">Уровень ${lvl}</div></div><button class="buy" data-buy="${u.id}">🪙 ${fmt(costOf(u))}</button></div>`;
+  }).join('');
+  $('shopList').querySelectorAll('[data-buy]').forEach(btn => btn.addEventListener('click', () => buy(btn.dataset.buy)));
+  updateShop();
+}
+function updateShop(){
+  for (const u of UPGRADES){
+    const card = document.getElementById('card-' + u.id); if (!card) continue;
+    const cost = costOf(u), btn = card.querySelector('.buy'), lvlEl = card.querySelector('.lvl');
+    btn.textContent = '🪙 ' + fmt(cost);
+    lvlEl.textContent = 'Уровень ' + (state.levels[u.id] || 0);
+    const can = state.balance >= cost;
+    btn.classList.toggle('on', can);
+    card.classList.toggle('can-buy', can);
+  }
+}
+function buy(id){
+  const u = UPGRADES.find(x => x.id === id); if (!u) return;
+  if (state.level < u.reqLevel){ toast('🔒 Нужен уровень ' + u.reqLevel); return; }
+  const cost = costOf(u);
+  if (state.balance < cost){ toast('Не хватает монет 🪙'); return; }
+  state.balance -= cost; state.totalSpent += cost;
+  state.levels[id] = (state.levels[id] || 0) + 1;
+  state.upgradesBought++;
+  recalc();
+  // предупреждение, если цена клика превысила макс. энергию
+  if (u.type === 'click' && energyCostPerTap() > D.maxEnergy){
+    setTimeout(() => toast('⚠️ Клик: ' + fmt(energyCostPerTap()) + '⚡, но максимум ' + fmt(D.maxEnergy) + '⚡ — прокачай энергию!'), 1800);
+  }
+  haptic('medium');
+  updateHUD(); updateShop(); renderTasks(); save();
+  toast(`${u.ico} ${u.name} — ур. ${state.levels[id]}`);
+  scheduleLbSync();
+}
+
+function statValue(key){
+  switch(key){
+    case 'taps': return state.taps; case 'upgrades': return state.upgradesBought;
+    case 'earned': return state.earned; case 'level': return state.level;
+    case 'playTime': return state.playTime; case 'tasksClaimed': return state.tasksClaimed;
+    default: return 0;
+  }
+}
+function renderTasks(){
+  $('taskList').innerHTML = TASKS.map(t => {
+    const val = statValue(t.stat), done = val >= t.goal, claimed = !!state.claimed[t.id];
+    const pct = Math.min(100, (val / t.goal) * 100);
+    return `<div class="card task ${done?'done':''} ${claimed?'claimed':''}"><div class="ico">${t.ico}</div><div class="info"><div class="name">${t.name}</div><div class="desc">${t.desc}</div><div class="bar"><i style="width:${claimed?100:pct}%"></i></div><div class="lvl">${Math.min(val,t.goal).toLocaleString('ru-RU')} / ${t.goal.toLocaleString('ru-RU')}</div></div><button class="buy ${done&&!claimed?'on':''}" data-claim="${t.id}" ${claimed?'disabled':''}>${claimed?'✓':'🪙 '+fmt(t.reward)}</button></div>`;
+  }).join('');
+  $('taskList').querySelectorAll('[data-claim]').forEach(btn => btn.addEventListener('click', () => claim(btn.dataset.claim)));
+}
+function claim(id){
+  const t = TASKS.find(x => x.id === id); if (!t || state.claimed[id]) return;
+  if (statValue(t.stat) < t.goal){ toast('Задание ещё не выполнено'); return; }
+  state.claimed[id] = true; state.tasksClaimed++;
+  state.balance += t.reward; state.earned += t.reward;
+  haptic('heavy');
+  updateHUD(); renderTasks(); save();
+  toast(`Награда получена: 🪙 ${fmt(t.reward)}`);
+  scheduleLbSync();
+}
+function renderStats(){
+  const rows = [
+    ['🎖️ Позывной', getNickname() || '—'],
+    ['⭐ Уровень', state.level],
+    ['✨ Опыт', Math.floor(state.xp) + ' / ' + xpNeeded(state.level)],
+    ['👆 Всего кликов', state.taps.toLocaleString('ru-RU')],
+    ['🪙 За клик', fmt(D.perClick)],
+    ['⚡ Цена клика', fmt(energyCostPerTap()) + ' энергии'],
+    ['💰 Всего заработано', fmt(state.earned)],
+    ['🛒 Потрачено монет', fmt(state.totalSpent)],
+    ['🏦 Текущий баланс', fmt(state.balance)],
+    ['📦 Улучшений куплено', state.upgradesBought],
+    ['📋 Заданий выполнено', state.tasksClaimed + ' / ' + TASKS.length],
+    ['💥 Максимальный клик', fmt(state.maxClick)],
+    ['⚡ Энергия', Math.floor(state.energy) + ' / ' + fmt(D.maxEnergy)],
+    ['⏱️ Время в игре', fmtTime(state.playTime)],
+    ['📅 Начало службы', new Date(state.createdAt).toLocaleDateString('ru-RU')],
+  ];
+  $('statsList').innerHTML = rows.map(([k,v]) => `<div class="srow"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+
+/* ================= ПОЗЫВНОЙ ================= */
+const NICK_KEY = 'mchs_nick_v1';
+function getNickname(){ return localStorage.getItem(NICK_KEY) || ''; }
+function showNickModal(isFirst){
+  $('nickTitle').textContent = isFirst ? 'Добро пожаловать в МЧС!' : 'Смена позывного';
+  $('nickSub').textContent = isFirst ? 'Придумай свой позывной — он появится в общем рейтинге спасателей' : 'Введи новый позывной. Старый будет заменён.';
+  $('nickSave').textContent = isFirst ? 'Начать службу' : 'Сохранить';
+  $('nickInput').value = getNickname();
+  $('nickModal').classList.add('show');
+  setTimeout(() => $('nickInput').focus(), 150);
+}
+function saveNickname(){
+  const val = $('nickInput').value.trim();
+  if (val.length < 2){ toast('Позывной — минимум 2 символа'); return; }
+  if (val.length > 16){ toast('Позывной — максимум 16 символов'); return; }
+  if (!/^[a-zA-Zа-яА-ЯёЁ0-9 _\-\.]+$/.test(val)){ toast('Только буквы, цифры, пробел, _ - .'); return; }
+  localStorage.setItem(NICK_KEY, val);
+  $('nickModal').classList.remove('show');
+  haptic('heavy');
+  toast('Позывной: ' + val);
+  renderStats(); renderRating();
+  if (!lbOnline) initLeaderboard();
+  else scheduleLbSync();
+}
+$('nickSave').addEventListener('click', saveNickname);
+$('nickInput').addEventListener('keydown', e => { if (e.key === 'Enter') saveNickname(); });
+$('changeNickBtn').addEventListener('click', () => showNickModal(false));
+
+/* ================= ОНЛАЙН-РЕЙТИНГ ================= */
+const GLOBAL_BIN_URL = 'https://json.extendsclass.com/bin/8b40ad7e-b988-49b3-8879-2884ef0c8fe0';
+const USER_KEY_KEY = 'mchs_user_key_v4';
+
+const PROXIES = [
+  url => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(url),
+  url => 'https://corsproxy.io/?url=' + encodeURIComponent(url),
+  url => 'https://api.codetabs.com/v1/proxy?quest=' + encodeURIComponent(url),
+];
+
+let lbPlayers = {};
+let lbOnline = false;
+let lbSyncTimer = null;
+let lbPollTimer = null;
+let lbWriteProxy = null;
+
+function getOrCreateUserKey(){
+  let k = localStorage.getItem(USER_KEY_KEY);
+  if (!k){ k = 'u_' + Math.random().toString(36).slice(2,10) + Date.now().toString(36); localStorage.setItem(USER_KEY_KEY, k); }
+  return k;
+}
+// 💰 В рейтинг уходит ТЕКУЩИЙ БАЛАНС (state.balance), а не общий заработок
+function makeEntry(){ return { n: getNickname() || 'Спасатель', l: state.level, b: state.balance, t: Date.now() }; }
+
+function setLbStatus(text, cls){
+  const el = $('lbStatus'); if (!el) return;
+  el.textContent = text; el.className = 'lb-status' + (cls ? ' ' + cls : '');
+}
+
+async function lbFetch(){
+  let lastErr = null;
+  for (const proxy of PROXIES){
+    try {
+      const res = await fetch(proxy(GLOBAL_BIN_URL), { cache: 'no-store' });
+      if (res.ok) return await res.json();
+    } catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('Все прокси недоступны');
+}
+async function lbUpdate(data){
+  const body = JSON.stringify(data);
+  const order = lbWriteProxy ? [lbWriteProxy, ...PROXIES.filter(p => p !== lbWriteProxy)] : PROXIES;
+  let lastErr = null;
+  for (const proxy of order){
+    try {
+      const res = await fetch(proxy(GLOBAL_BIN_URL), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+      if (res.ok){ lbWriteProxy = proxy; return; }
+    } catch(e){ lastErr = e; }
+  }
+  throw lastErr || new Error('Не удалось обновить рейтинг');
+}
+
+async function initLeaderboard(){
+  if (!getNickname()){ setLbStatus('Введите позывной', 'err'); renderRating(); return; }
+  setLbStatus('Загрузка…', '');
+  try {
+    let data = await lbFetch();
+    if (typeof data !== 'object' || data === null) data = {};
+    lbPlayers = data;
+    const uk = getOrCreateUserKey();
+    lbPlayers[uk] = makeEntry();
+    await lbUpdate(lbPlayers);
+    lbOnline = true;
+    setLbStatus('Вы в онлайн-рейтинге', 'ok');
+    renderRating();
+    startLbPoll();
+  } catch(e){
+    lbOnline = false;
+    setLbStatus('Ошибка сети. Нажмите «Обновить».', 'err');
+    renderRating();
+  }
+}
+function startLbPoll(){
+  clearInterval(lbPollTimer);
+  lbPollTimer = setInterval(() => {
+    if (document.hidden || !lbOnline || activeTab !== 'rating') return;
+    refreshLb(true);
+  }, 15000);
+}
+function scheduleLbSync(){
+  if (!lbOnline || !getNickname()) return;
+  clearTimeout(lbSyncTimer);
+  lbSyncTimer = setTimeout(syncLb, 2500);
+}
+async function syncLb(){
+  if (!lbOnline) return;
+  try {
+    let fresh = await lbFetch();
+    if (typeof fresh !== 'object' || fresh === null) fresh = {};
+    const uk = getOrCreateUserKey();
+    fresh[uk] = makeEntry();
+    await lbUpdate(fresh);
+    lbPlayers = fresh;
+    renderRating();
+  } catch(e){}
+}
+async function refreshLb(silent){
+  if (!lbOnline){ if (!silent) toast('Рейтинг не подключён'); return; }
+  try {
+    const data = await lbFetch();
+    lbPlayers = (typeof data === 'object' && data !== null) ? data : {};
+    // обновляем и свой баланс тоже
+    const uk = getOrCreateUserKey();
+    if (getNickname()){
+      lbPlayers[uk] = makeEntry();
+      await lbUpdate(lbPlayers);
+    }
+    renderRating();
+    if (!silent){ setLbStatus('Обновлено', 'ok'); haptic('light'); }
+  } catch(e){
+    if (!silent) setLbStatus('Ошибка обновления', 'err');
+  }
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderRating(){
+  $('myLbId').textContent = getNickname() || '—';
+  const myKey = getOrCreateUserKey();
+  const list = Object.entries(lbPlayers || {}).map(([k, v]) => ({
+    key: k, name: v.n || '—', level: v.l || 1, balance: v.b || 0, me: k === myKey
+  }));
+  list.sort((a, b) => b.balance - a.balance);
+  $('lbCount').textContent = list.length;
+  if (!list.length){
+    $('ratingList').innerHTML = '<div class="rating-empty">Пока никого нет. Нажмите «Обновить».</div>';
+    return;
+  }
+  const medals = ['🥇','🥈','🥉'];
+  let html = list.map((p, i) => `
+    <div class="rrow ${p.me?'me':''} ${i===0?'top1':''}">
+      <div class="rank">${i<3?medals[i]:i+1}</div>
+      <div class="rname">${p.me?'⭐ ':''}${escapeHtml(p.name)}</div>
+      <div class="rlvl">Ур. ${p.level}</div>
+      <div class="rbal">🪙 ${fmt(p.balance)}</div>
+    </div>`).join('');
+  const meIdx = list.findIndex(p => p.me);
+  if (meIdx >= 0) html += `<div class="srow" style="margin-top:12px"><span>Ваше место</span><b>#${meIdx+1} из ${list.length}</b></div>`;
+  $('ratingList').innerHTML = html;
+}
+
+$('refreshLbBtn').addEventListener('click', () => {
+  if (!getNickname()){ showNickModal(true); return; }
+  if (!lbOnline) initLeaderboard();
+  else refreshLb(false);
+});
+
+let toastTimer;
+function toast(msg){
+  const el = $('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1800);
+}
+
+function spawnFloat(x, y, text){
+  const el = document.createElement('div');
+  el.className = 'float'; el.textContent = text;
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 860);
+}
+function checkLevelUp(){
+  let leveled = false, unlocked = [];
+  let need = xpNeeded(state.level);
+  while (state.xp >= need){
+    state.xp -= need; state.level++;
+    const reward = levelReward();
+    state.balance += reward; state.earned += reward;
+    leveled = true;
+    UPGRADES.forEach(u => { if (u.reqLevel === state.level) unlocked.push(u.ico); });
+    need = xpNeeded(state.level);
+  }
+  if (leveled){
+    haptic('heavy');
+    recalc(); renderShop(); renderTasks(); renderStats();
+    const bonus = `⭐ Уровень ${state.level}! +🪙 ${fmt(levelReward())}`;
+    toast(unlocked.length ? bonus + ' · Открыто: ' + unlocked.join(' ') : bonus);
+    scheduleLbSync();
+  }
+}
+
+function tap(ev){
+  const cost = energyCostPerTap();
+  if (state.energy < cost){
+    if (Math.random() < .35){
+      if (cost > D.maxEnergy) toast('⚠️ Нужно ' + fmt(cost) + '⚡, а максимум ' + fmt(D.maxEnergy) + '⚡');
+      else toast('⚡ Нужно ' + fmt(cost) + ' энергии — подожди регена');
+    }
+    return;
+  }
+  state.energy -= cost;
+  const gain = D.perClick;
+  state.balance += gain;
+  state.earned  += gain;
+  state.taps++;
+  state.xp += xpPerTap();
+  if (gain > state.maxClick) state.maxClick = gain;
+
+  haptic('light');
+
+  const rect = elTapBtn.getBoundingClientRect();
+  const cx = ev.clientX || (rect.left + rect.width / 2);
+  const cy = ev.clientY || (rect.top + rect.height / 2);
+  spawnFloat(cx + (Math.random()*30 - 15), cy - 20, '+' + fmt(gain));
+
+  checkLevelUp(); updateHUD(); updateShop(); renderTasks();
+  if (state.taps % 25 === 0){ save(); scheduleLbSync(); }
+}
+elTapArea.addEventListener('pointerdown', e => tap(e));
+elTapArea.addEventListener('contextmenu', e => e.preventDefault());
+
+let activeTab = 'home';
+document.querySelectorAll('nav button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    $('tab-' + activeTab).classList.add('active');
+    haptic('light');
+    if (activeTab === 'shop') updateShop();
+    if (activeTab === 'tasks') renderTasks();
+    if (activeTab === 'stats') renderStats();
+    if (activeTab === 'rating'){
+      renderRating();
+      if (lbOnline) refreshLb(true);
+      else if (getNickname()) initLeaderboard();
+    }
+  });
+});
+
+setInterval(() => {
+  if (state.energy < D.maxEnergy) state.energy = Math.min(D.maxEnergy, state.energy + D.regen);
+  if (D.passive > 0){ state.balance += D.passive; state.earned += D.passive; }
+  if (!document.hidden) state.playTime++;
+  updateHUD(); updateShop();
+  if (activeTab === 'stats') renderStats();
+}, 1000);
+setInterval(() => { if (lbOnline) scheduleLbSync(); }, 20000);
+setInterval(save, 4000);
+window.addEventListener('beforeunload', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden){ save(); scheduleLbSync(); } });
+
+/* ================= СТАРТ ================= */
+recalc(); updateHUD(); renderShop(); renderTasks(); renderStats(); renderRating(); save();
+if (!getNickname()){ showNickModal(true); } else { initLeaderboard(); }
+</script>
+</body>
+</html>
